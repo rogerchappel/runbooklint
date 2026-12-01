@@ -13,8 +13,12 @@ node dist/cli.js check fixtures/clean-release.md
 ```
 
 The package is not yet available from npm. Until the first release is published,
-use the checkout commands above. After a release appears on npm, install the CLI
-globally and run the same check from any repository:
+use the checkout commands above. A clean source checkout does not include the
+`dist/` files referenced by the package's `main`, `types`, `exports`, and `bin`
+entries, so build before importing the library or invoking the CLI. For local
+package consumers, run `npm ci` followed by `npm run build`; then import from the
+checkout or install the built package artifact. After a release appears on npm,
+install the CLI globally and run the same check from any repository:
 
 ```sh
 npm install -g runbooklint
