@@ -34,7 +34,18 @@ function globToRegExp(pattern: string): string {
   for (let i = 0; i < pattern.length; i += 1) {
     const char = pattern[i]!;
     if (char === '*') {
-      source += '[^/]*';
+      if (pattern[i + 1] === '*') {
+        while (pattern[i + 1] === '*') i += 1;
+        if (pattern[i + 1] === '/') {
+          // A globstar followed by a slash may match zero directories.
+          source += '(?:.*/)?';
+          i += 1;
+        } else {
+          source += '.*';
+        }
+      } else {
+        source += '[^/]*';
+      }
     } else if (char === '?') {
       source += '[^/]';
     } else if (char === '[') {

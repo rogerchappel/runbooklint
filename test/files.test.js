@@ -70,6 +70,23 @@ test('default discovery supports single-character and bracket-class gitignore wi
   });
 });
 
+test('default discovery supports gitignore double-star directory matching', () => {
+  withFixture((cwd) => {
+    mkdirSync(join(cwd, 'docs', 'guides', 'nested'), { recursive: true });
+    writeFileSync(join(cwd, '.gitignore'), 'docs/**/draft.md\n');
+    writeFileSync(join(cwd, 'docs', 'draft.md'), '# Root draft\n');
+    writeFileSync(join(cwd, 'docs', 'guides', 'draft.md'), '# Nested draft\n');
+    writeFileSync(join(cwd, 'docs', 'guides', 'nested', 'draft.md'), '# Deep draft\n');
+    writeFileSync(join(cwd, 'docs', 'guides', 'keep.md'), '# Keep\n');
+    assert.deepEqual(collectMarkdownFiles(cwd, []), [
+      join(cwd, 'docs', 'guides', 'keep.md'),
+      join(cwd, 'ignored-docs', 'runbook.md'),
+      join(cwd, 'ignored.md'),
+      join(cwd, 'included.md'),
+    ].sort((a, b) => a.localeCompare(b)));
+  });
+});
+
 test('default discovery honors ordered gitignore negation', () => {
   withFixture((cwd) => {
     writeFileSync(join(cwd, '.gitignore'), '*.md\n!included.md\n');
