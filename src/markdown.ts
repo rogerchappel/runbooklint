@@ -42,16 +42,20 @@ export function parseMarkdown(path: string, content: string): MarkdownDocument {
   const links = [];
   const variables = new Map<string, number[]>();
   const todos = [];
+  let fenceIndent = 0;
   let fence: { language: string; marker: '`' | '~'; length: number; startLine: number; body: string[] } | undefined;
 
   for (let index = 0; index < lines.length; index += 1) {
     const lineNo = index + 1;
     const line = lines[index] ?? '';
-    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const fenceMatch = line.match(/^( *)(`{3,}|~{3,})(.*)$/);
+    const indent = fenceMatch?.[1]?.length ?? 0;
+    const delimiter = fenceMatch?.[2] ?? '';
+    const info = fenceMatch?.[3]?.trim() ?? '';
     if (fence) {
-      const closingMatch = line.match(/^ {0,3}(`+|~+)[ \t]*$/);
-      const delimiter = closingMatch?.[1] ?? '';
-      if (delimiter.startsWith(fence.marker) && delimiter.length >= fence.length) {
+      const closingMatch = line.match(/^( *)(`+|~+)[ \t]*$/);
+      const closingDelimiter = closingMatch?.[2] ?? '';
+      if (closingMatch && (closingMatch[1]?.length ?? 0) <= fenceIndent && closingDelimiter.startsWith(fence.marker) && closingDelimiter.length >= fence.length) {
         codeFences.push({ language: fence.language, content: fence.body.join('\n'), startLine: fence.startLine, endLine: lineNo });
         fence = undefined;
         continue;
@@ -59,9 +63,7 @@ export function parseMarkdown(path: string, content: string): MarkdownDocument {
       fence.body.push(line);
       continue;
     }
-    if (fenceMatch) {
-      const delimiter = fenceMatch[1] ?? '';
-      const info = fenceMatch[2]?.trim() ?? '';
+    if (fenceMatch && indent <= 3) {
       if (delimiter.startsWith('`') && info.includes('`')) continue;
       fence = {
         language: info.split(/\s+/, 1)[0] ?? '',
@@ -70,6 +72,7 @@ export function parseMarkdown(path: string, content: string): MarkdownDocument {
         startLine: lineNo,
         body: []
       };
+      fenceIndent = indent;
       continue;
     }
 

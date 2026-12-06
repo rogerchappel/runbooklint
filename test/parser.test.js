@@ -47,3 +47,24 @@ test('Markdown constructs inside backtick and tilde fences are captured, not par
     '## Also fake\n[bad](other.md) FIXME ${ALSO_FAKE}\n- [x] fake tilde task',
   ]);
 });
+
+test('parser recognizes list-nested fences only at the list item indentation', () => {
+  const content = [
+    '- Run this example:',
+    '  ```md',
+    '  # not a heading',
+    '  [not a link](missing.md)',
+    '  - [ ] not a checklist',
+    '  ```',
+    '  Adjacent prose with [a real link](guide.md).',
+    '# This is not indented enough to be in the list fence',
+  ].join('\n');
+  const doc = parseMarkdown('nested-fence.md', content);
+
+  assert.deepEqual(doc.headings.map(({ text }) => text), ['This is not indented enough to be in the list fence']);
+  assert.deepEqual(doc.links, [{ text: 'a real link', href: 'guide.md', line: 7 }]);
+  assert.deepEqual(doc.checklistItems, []);
+  assert.deepEqual(doc.codeFences.map(({ content: body }) => body), [
+    '  # not a heading\n  [not a link](missing.md)\n  - [ ] not a checklist',
+  ]);
+});
