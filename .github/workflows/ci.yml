@@ -45,3 +45,6 @@ jobs:
 
       - name: Validate repository
         run: bash scripts/validate.sh
+
+      - name: Verify packed package
+        run: npm run package:smoke
