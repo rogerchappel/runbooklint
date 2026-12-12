@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, relative, resolve } from 'node:path';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 function readGitignore(cwd: string): string[] {
   const path = resolve(cwd, '.gitignore');
@@ -77,8 +77,18 @@ export function collectMarkdownFiles(cwd: string, inputs: string[], excludedPath
   const explicit = inputs.length > 0;
   const queue = explicit ? inputs : ['.'];
   const excluded = excludedPath ? resolve(cwd, excludedPath) : undefined;
+  const root = realpathSync(cwd);
+
+  function withinRoot(abs: string): boolean {
+    const rel = relative(root, abs);
+    return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
+  }
 
   function visit(abs: string, respectGitignore: boolean): void {
+    const linkStats = lstatSync(abs);
+    if (linkStats.isSymbolicLink()) return;
+    const real = realpathSync(abs);
+    if (!withinRoot(real)) return;
     const rel = relative(cwd, abs) || '.';
     if (respectGitignore && rel !== '.' && ignored(rel, patterns)) return;
     if (abs === excluded) return;
