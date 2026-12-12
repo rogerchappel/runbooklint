@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -114,5 +114,19 @@ test('explicit inputs without Markdown files fail loudly', () => {
       () => collectMarkdownFiles(cwd, ['.gitignore']),
       /No Markdown files found for explicit path/,
     );
+  });
+});
+
+test('directory discovery skips symlinked directories and cycles', () => {
+  withFixture((cwd) => {
+    const outside = mkdtempSync(join(tmpdir(), 'runbooklint-outside-'));
+    try {
+      writeFileSync(join(outside, 'outside.md'), '# Outside\n');
+      symlinkSync(outside, join(cwd, 'linked-outside'), 'dir');
+      symlinkSync(cwd, join(cwd, 'cycle'), 'dir');
+      assert.deepEqual(collectMarkdownFiles(cwd, []), [join(cwd, 'included.md')]);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });
